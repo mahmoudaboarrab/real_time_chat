@@ -1,41 +1,63 @@
-const users = new Map(); // socket.id -> username
+// socket.id -> { username, room }
+const users = new Map();
+
+const cleanRoom = (value) =>
+    String(value ?? '').trim().toLowerCase().slice(0, 30) || 'general';
 
 module.exports = (io) => {
-    const broadcastUsers = () => {
-        io.emit('users:list', Array.from(users.values()));
+    const usersInRoom = (room) =>
+        Array.from(users.values())
+            .filter((u) => u.room === room)
+            .map((u) => u.username);
+
+    const broadcastUsers = (room) => {
+        io.to(room).emit('users:list', usersInRoom(room));
+    };
+
+    const sendSystem = (room, text) => {
+        io.to(room).emit('system', { text, time: Date.now() });
     };
 
     io.on('connection', (socket) => {
         console.log(`User connected: ${socket.id}`);
 
         socket.on('user:join', (payload) => {
-            const raw = typeof payload === 'string' ? payload : payload?.username;
-            const username = String(raw || '').trim().slice(0, 20);
-            if (!username) return;
+            if (users.has(socket.id)) return; // دخل قبل كده
 
-            users.set(socket.id, username);
-            io.emit('system', { text: `${username} joined the chat`, time: Date.now() });
-            broadcastUsers();
+            const username = String(payload?.username ?? '').trim().slice(0, 20);
+            if (!username) return;
+            const room = cleanRoom(payload?.room);
+
+            users.set(socket.id, { username, room });
+            socket.join(room);
+
+            sendSystem(room, `${username} joined the room`);
+            broadcastUsers(room);
         });
 
         socket.on('chat:message', (data) => {
-    const user = users.get(socket.id);
-    if (!user) return; // لسه ما دخلش الشات
+            const user = users.get(socket.id);
+            if (!user) return;
 
-    const text = String(data?.text ?? '').trim().slice(0, 500);
-    if (!text) return; // رسالة فاضية
+            const text = String(data?.text ?? '').trim().slice(0, 500);
+            if (!text) return;
 
-    io.emit('chat:message', { user, text, time: Date.now() });
-});
+            // الغرفة من السيرفر، مش من اللي العميل بعته
+            io.to(user.room).emit('chat:message', {
+                user: user.username,
+                text,
+                time: Date.now(),
+            });
+        });
 
         socket.on('disconnect', () => {
             console.log(`User disconnected: ${socket.id}`);
-            const username = users.get(socket.id);
+            const user = users.get(socket.id);
             users.delete(socket.id);
 
-            if (username) {
-                io.emit('system', { text: `${username} left the chat`, time: Date.now() });
-                broadcastUsers();
+            if (user) {
+                sendSystem(user.room, `${user.username} left the room`);
+                broadcastUsers(user.room);
             }
         });
     });
