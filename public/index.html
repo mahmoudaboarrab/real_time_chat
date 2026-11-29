@@ -7,20 +7,24 @@
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-    <!-- شاشة إدخال الاسم -->
+    <!-- شاشة إدخال الاسم والغرفة -->
     <div id="username-container" class="username-container">
         <h2>أهلاً بك في الشات</h2>
         <input type="text" id="username-input" placeholder="اكتب اسمك..." autocomplete="off">
+        <input type="text" id="room-input" placeholder="اسم الغرفة (مثلاً: عام)" autocomplete="off">
         <button id="join-btn">دخول</button>
     </div>
 
     <!-- الشات (مخفي في البداية) -->
     <div id="chat-container" class="chat-container" style="display: none;">
         <div class="sidebar">
-            <h3>المتصلين الآن:</h3>
+            <h3>المتصلين في الغرفة:</h3>
             <ul id="users-list"></ul>
         </div>
         <div class="main-chat">
+            <div class="chat-header" id="chat-header" style="padding: 15px; background: #eee; font-weight: bold; border-bottom: 1px solid #ccc;">
+                الغرفة: <span id="current-room-display"></span>
+            </div>
             <div class="messages" id="messages"></div>
             <form id="chat-form" class="chat-form">
                 <input type="text" id="message-input" placeholder="اكتب رسالتك هنا..." autocomplete="off" required>
