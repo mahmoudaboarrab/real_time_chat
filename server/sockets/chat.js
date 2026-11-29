@@ -19,8 +19,14 @@ module.exports = (io) => {
         });
 
         socket.on('chat:message', (data) => {
-            io.emit('chat:message', data);
-        });
+    const user = users.get(socket.id);
+    if (!user) return; // لسه ما دخلش الشات
+
+    const text = String(data?.text ?? '').trim().slice(0, 500);
+    if (!text) return; // رسالة فاضية
+
+    io.emit('chat:message', { user, text, time: Date.now() });
+});
 
         socket.on('disconnect', () => {
             console.log(`User disconnected: ${socket.id}`);
