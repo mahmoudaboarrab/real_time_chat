@@ -31,17 +31,27 @@ form.addEventListener('submit', (e) => {
     }
 });
 
-// 3. استقبال رسالة
+// 3. استقبال رسالة (بعد تعديل إبراهيم - آمن ضد XSS وفيه وقت)
 socket.on('chat:message', (data) => {
     const msgDiv = document.createElement('div');
     msgDiv.classList.add('msg');
-    msgDiv.innerHTML = `<strong>${data.username || 'مجهول'}:</strong> ${data.text}`;
+
+    const strong = document.createElement('strong');
+    strong.textContent = `${data.user}: `;
+
+    const text = document.createElement('span');
+    text.textContent = data.text;
+
+    const time = document.createElement('small');
+    time.textContent = ' ' + new Date(data.time).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+    msgDiv.append(strong, text, time);
     messagesContainer.appendChild(msgDiv);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
 });
 
-// 4. استقبال رسائل النظام (دخول وخروج)
-socket.on('system:message', (text) => {
+// 4. رسائل النظام (بعد تعديل إبراهيم)
+socket.on('system', ({ text }) => {
     const msgDiv = document.createElement('div');
     msgDiv.classList.add('system-msg');
     msgDiv.textContent = text;
